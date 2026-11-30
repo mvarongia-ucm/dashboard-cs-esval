@@ -57,9 +57,10 @@ body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;c
 .ins p b{color:var(--navy)}
 
 /* ---------- FILTERS ---------- */
-.filters{position:sticky;top:0;z-index:20;margin-top:18px;padding:12px 0;background:transparent;border-bottom:1px solid transparent;transition:background .25s,border-color .25s,box-shadow .25s}
-.filters.stuck{background:rgba(242,247,251,.9);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom-color:var(--line);box-shadow:0 8px 20px -16px rgba(12,63,100,.4)}
-.filters:not(.stuck) .fgroup,.filters:not(.stuck) .btn.ghost{box-shadow:0 10px 24px -12px rgba(4,30,55,.5)}
+.filters{position:-webkit-sticky;position:sticky;top:0;z-index:20;margin-top:0;padding:12px 0;background:transparent;border-bottom:1px solid transparent;transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;contain:layout style}
+.filters.stuck{background:rgba(242,247,251,.97);border-bottom-color:var(--line);box-shadow:0 8px 20px -16px rgba(12,63,100,.4)}
+.fsentinel{height:18px}
+.fgroup,.btn.ghost{box-shadow:0 10px 24px -12px rgba(4,30,55,.35)}
 .fbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .fgroup{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 12px}
 .fgroup label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700;margin-right:4px}
@@ -270,6 +271,7 @@ footer .sign b{color:#fff}
 
   <div class="insights" id="insights"></div>
 
+  <div class="fsentinel" id="fsentinel"></div>
   <div class="filters" id="filters">
     <div class="fbar" id="fbar">
       <div class="fgroup" data-dim="emp"><label>Empresa</label></div>
@@ -640,7 +642,7 @@ const TRAMO_TXT=['1 a 2 días de atraso','3 a 10 días de atraso','11 a 19 días
 const TRAMO_COL=['#F5A524','#E8742A','#D93F45','#8E1B20'];
 const TRAMO_CORTO=[['Resolver hoy','1 a 2 días'],['Gestión con','otras áreas','3 a 10 días'],['Urgente','11 a 19 días'],['Crítico','20 días o más']];
 function tramoLabels(){ return window.innerWidth<640 ? TRAMO_CORTO : TRAMOS.map((x,i)=>[x,TRAMO_TXT[i]]); }
-window.addEventListener('resize',()=>{ if(charts.tramo){ charts.tramo.data.labels=tramoLabels(); charts.tramo.update('none'); } });
+let tramoMobile=window.innerWidth<640; window.addEventListener('resize',()=>{ const m=window.innerWidth<640; if(m===tramoMobile||!charts.tramo) return; tramoMobile=m; charts.tramo.data.labels=tramoLabels(); charts.tramo.update('none'); });
 function mkTramo(){
   charts.tramo=new Chart(cTramo,{type:'bar',data:{labels:tramoLabels(),datasets:[
     {label:'SISS',data:[],backgroundColor:'#0C3F64',borderRadius:6},
@@ -759,15 +761,14 @@ function fitHero(){
   const hb=document.querySelector('.hero').getBoundingClientRect().bottom+window.scrollY;
   document.querySelectorAll('.sec-head').forEach(s=>{const r=s.getBoundingClientRect(); s.classList.toggle('onvideo', r.bottom+window.scrollY < hb-30);});
 }
-let fitT; window.addEventListener('resize',()=>{clearTimeout(fitT); fitT=setTimeout(fitHero,120);});
+let fitT, lastW=window.innerWidth; window.addEventListener('resize',()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(fitT); fitT=setTimeout(fitHero,150);});
 /* --- inicio --- */
 buildFilters(); mkDaily(); mkExec(); mkHour(); mkWeek(); mkTramo(); refresh();
 fitHero(); setTimeout(fitHero,300);
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in'); io.unobserve(e.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const fl=document.getElementById('filters');
-const stick=()=>fl.classList.toggle('stuck',fl.getBoundingClientRect().top<=1);
-window.addEventListener('scroll',stick,{passive:true}); window.addEventListener('resize',stick); stick();
+new IntersectionObserver(([e])=>fl.classList.toggle('stuck',!e.isIntersecting && e.boundingClientRect.top<0),{threshold:0}).observe(document.getElementById('fsentinel'));
 </script>
 </body>
 </html>
