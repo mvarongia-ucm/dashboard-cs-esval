@@ -84,6 +84,7 @@ body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;c
 .dd-actions{display:flex;justify-content:space-between;padding:6px 6px 2px;border-top:1px solid var(--line);margin-top:6px}
 .link{background:none;border:0;color:var(--blue);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .fspacer{flex:1}
+.fmore{display:contents}
 .btn{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;transition:all .18s}
 .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--navy)}
 .btn.ghost:hover{border-color:var(--cyan)}
@@ -212,7 +213,22 @@ footer .sign b{color:#fff}
   .kpi .val{font-size:32px}
   .sec-head h2{font-size:19px}
   .fgroup{flex-wrap:wrap}
-  .filters,.filters.stuck{position:static;background:transparent;box-shadow:none;border-bottom-color:transparent;backdrop-filter:none}
+  .filters{padding:8px 0}
+  .fbar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .fgroup{min-width:0;padding:4px 4px 4px 8px;gap:4px;border-radius:12px;flex-wrap:nowrap}
+  .fgroup label{font-size:9.5px;letter-spacing:.5px;margin-right:0}
+  .chip{font-size:12px;padding:5px 8px;border-radius:8px}
+  .dd{position:relative}
+  .dd-btn{min-width:0;flex:1;overflow:hidden}
+  .dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-panel{width:min(280px,88vw)}
+  .fgroup[data-dim=rol] .dd-panel{left:auto;right:-4px}
+  .fmore{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .fmore::-webkit-scrollbar{display:none}
+  .fmore{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:28px}
+  .fmore .fgroup,.fmore .btn{flex:0 0 auto}
+  .fmore .fspacer{display:none}
+  .fmore .btn{padding:7px 10px;font-size:12px}
 }
 @media print{
   .filters{position:static}.waves{display:none}.hero-video{display:none}.reveal{opacity:1;transform:none}
@@ -259,6 +275,7 @@ footer .sign b{color:#fff}
       <div class="fgroup" data-dim="tipo"><label>Tipo</label></div>
       <div class="fgroup dd" data-dim="cat" data-title="Categoría"><label>Categoría</label></div>
       <div class="fgroup dd" data-dim="rol" data-title="Ejecutivo"><label>Ejecutivo</label></div>
+      <div class="fmore">
       <div class="fgroup" data-dim="mes"><label>Mes</label></div>
       <div class="fgroup" data-dim="sem"><label>Semana</label></div>
       <div class="fgroup" data-dim="dia"><label>Día</label></div>
@@ -271,6 +288,7 @@ footer .sign b{color:#fff}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         Presentar
       </button>
+      </div>
     </div>
   </div>
 
