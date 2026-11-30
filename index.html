@@ -639,10 +639,10 @@ function mkWeek(){
   charts.week.$hx=[];
 }
 const TRAMOS=['En plazo','Resolver hoy','Urgente: gestión con otras áreas','Crítico'];
-const TRAMO_TXT=['Hasta 10 días hábiles · SERNAC hasta 7','11 a 12 días hábiles · SERNAC 8 a 9','13 a 19 días hábiles · SERNAC 10 a 19','20 días hábiles o más (todos los canales)'];
+const TRAMO_TXT=['SISS y otros canales: hasta 10 días hábiles · SERNAC: hasta 7','SISS y otros canales: 11 a 12 días hábiles · SERNAC: 8 a 9','SISS y otros canales: 13 a 19 días hábiles · SERNAC: 10 a 19','SISS, SERNAC y otros canales: 20 días hábiles o más'];
 const TRAMO_COL=['#1F9D6B','#F5A524','#E8742A','#B3262B'];
-const TRAMO_LBL=[null,['Resolver hoy','11 a 12 días','SERNAC: 8 a 9'],['Urgente: gestión','con otras áreas','13 a 19 días','SERNAC: 10 a 19'],['Crítico','20 días o más']];
-const TRAMO_CORTO=[null,['Resolver hoy','11-12 d','SERNAC 8-9'],['Urgente','13-19 d','SERNAC 10-19'],['Crítico','20+ días']];
+const TRAMO_LBL=[null,['Resolver hoy','SISS y otros: 11 a 12 días','SERNAC: 8 a 9 días'],['Urgente: gestión con otras áreas','SISS y otros: 13 a 19 días','SERNAC: 10 a 19 días'],['Crítico','Todos: 20 días o más']];
+const TRAMO_CORTO=[null,['Resolver hoy','SISS/otros 11-12','SERNAC 8-9'],['Urgente','SISS/otros 13-19','SERNAC 10-19'],['Crítico','Todos 20+']];
 function tramoLabels(){ return (window.innerWidth<640 ? TRAMO_CORTO : TRAMO_LBL).slice(1); }
 let tramoMobile=window.innerWidth<640; window.addEventListener('resize',()=>{ const m=window.innerWidth<640; if(m===tramoMobile||!charts.tramo) return; tramoMobile=m; charts.tramo.data.labels=tramoLabels(); charts.tramo.update('none'); });
 function mkTramo(){
