@@ -57,8 +57,8 @@ body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;c
 .ins p b{color:var(--navy)}
 
 /* ---------- FILTERS ---------- */
-.filters{position:-webkit-sticky;position:sticky;top:0;z-index:20;margin-top:0;padding:12px 0;background:transparent;border-bottom:1px solid transparent;transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;contain:layout style}
-.filters.stuck{background:rgba(242,247,251,.97);border-bottom-color:var(--line);box-shadow:0 8px 20px -16px rgba(12,63,100,.4)}
+.filters{position:-webkit-sticky;position:sticky;top:0;z-index:20;margin-top:0;padding:12px 0;background:transparent;border-bottom:1px solid transparent}
+.filters.stuck{background:#F2F7FB;border-bottom-color:var(--line);box-shadow:0 8px 20px -16px rgba(12,63,100,.4)}
 .fsentinel{height:18px}
 .fgroup,.btn.ghost{box-shadow:0 10px 24px -12px rgba(4,30,55,.35)}
 .fbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
@@ -219,6 +219,14 @@ footer .sign b{color:#fff}
   .hero{padding:20px 0 96px}
   .hero h1{margin-top:28px}
 }
+@media (max-width:1000px){
+  .ins,.pill,.sec-head.onvideo .tag{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .ins{background:#fff}
+  .pill{background:rgba(8,45,76,.55)}
+  .sec-head.onvideo .tag{background:rgba(8,45,76,.6)}
+  html{scroll-behavior:auto}
+  .filters{background:#F2F7FB}
+}
 @media (max-width:700px){
   .hero{padding:16px 0 84px}
   .hero-top{gap:14px}
@@ -233,7 +241,12 @@ footer .sign b{color:#fff}
   .sec-head h2{font-size:19px}
   .fgroup{flex-wrap:wrap}
   .filters{padding:8px 0}
-  .fbar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .fbar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+  .fbar > .fgroup{grid-column:span 6}
+  .fgroup[data-dim=emp]{grid-column:span 4}
+  .fgroup[data-dim=tipo]{grid-column:span 8;flex-wrap:wrap}
+  .fgroup[data-dim=emp] label,.fgroup[data-dim=tipo] label{display:none}
+  .fgroup[data-dim=emp],.fgroup[data-dim=tipo]{padding-left:4px}
   .fgroup{min-width:0;padding:4px 4px 4px 8px;gap:4px;border-radius:12px;flex-wrap:nowrap}
   .fgroup label{font-size:9.5px;letter-spacing:.5px;margin-right:0}
   .chip{font-size:12px;padding:5px 8px;border-radius:8px}
@@ -243,9 +256,10 @@ footer .sign b{color:#fff}
   .dd-panel{width:min(280px,88vw)}
   .fgroup[data-dim=rol] .dd-panel{left:auto;right:-4px}
   .fgroup[data-dim=org]{grid-column:1/-1}
-  .fmore{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .fbar > .fmore{grid-column:1/-1}
+  .fmore{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:2px}
   .fmore::-webkit-scrollbar{display:none}
-  .fmore{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:28px}
+  .fmore{padding-right:14px}
   .fmore .fgroup,.fmore .btn{flex:0 0 auto}
   .fmore .fspacer{display:none}
   .fmore .btn{padding:7px 10px;font-size:12px}
@@ -818,7 +832,10 @@ fitHero(); setTimeout(fitHero,300);
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in'); io.unobserve(e.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const fl=document.getElementById('filters');
-new IntersectionObserver(([e])=>fl.classList.toggle('stuck',!e.isIntersecting && e.boundingClientRect.top<0),{threshold:0}).observe(document.getElementById('fsentinel'));
+const fsent=document.getElementById('fsentinel'); let fTick=false;
+function updStuck(){ fTick=false; const s=fsent.getBoundingClientRect().bottom<1; if(s!==fl.classList.contains('stuck')) fl.classList.toggle('stuck',s); }
+window.addEventListener('scroll',()=>{ if(!fTick){ fTick=true; requestAnimationFrame(updStuck); } },{passive:true});
+window.addEventListener('load',updStuck); updStuck();
 
 /* --- días hábiles por canal (tarjeta desplegable) --- */
 function renderDH(m){
