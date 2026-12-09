@@ -423,6 +423,14 @@ footer .sign b{color:#fff}
         </div>
       </div>
     </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3><div>Roles con casos vencidos<div class="hint">Casos vencidos por ejecutivo responsable · por tramo de atraso</div></div></h3>
+        <div class="legend"><span><em style="background:#F5A524"></em>Resolver hoy</span><span><em style="background:#E8742A"></em>Urgente: gestión con otras áreas</span><span><em style="background:#B3262B"></em>Crítico</span></div>
+        <div class="cv" id="wrapRolV" style="height:240px"><canvas id="cRolV"></canvas><div class="empty" id="eRolV">No hay casos vencidos para los filtros seleccionados</div></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -588,12 +596,13 @@ function compute(){
   const tramo=[0,1,2,3].map(t=>[0,1,2].map(o=>rp.filter(r=>r[5]===t&&r[4]===o).length));
   const vOrig=[0,1,2].map(o=>rp.filter(r=>r[7]&&r[4]===o).length);
   const vRol={}; rp.filter(r=>r[7]).forEach(r=>vRol[r[3]]=(vRol[r[3]]||0)+1);
+  const vRolT={}; rp.filter(r=>r[7]).forEach(r=>{(vRolT[r[3]]=vRolT[r[3]]||[0,0,0,0])[r[5]]++;});
   // hora extra por día de semana
   const hxDia={}; rc.forEach(r=>{if(r[6]){const w=F[r[4]].wd; hxDia[w]=(hxDia[w]||0)+1;}});
   const hourTot={}; rc.forEach(r=>hourTot[r[5]]=(hourTot[r[5]]||0)+1);
   const dhO=[0,1,2].map(o=>{const a=rc.filter(r=>r[8]===o); return [a.length, a.length? a.reduce((s,r)=>s+r[7],0)/a.length : 0];});
   const catE={}; rc.forEach(r=>{(catE[r[2]]=catE[r[2]]||[0,0])[r[0]]++;});
-  return {n,hx,dias:fechas.size,prom:fechas.size?n/fechas.size:0,dh,daily,exec,hours,wk,pt,pv,pp:pt-pv,tramo,vOrig,vRol,hxDia,hourTot,catE,dhO,rcLen:rc.length};
+  return {n,hx,dias:fechas.size,prom:fechas.size?n/fechas.size:0,dh,daily,exec,hours,wk,pt,pv,pp:pt-pv,tramo,vOrig,vRol,vRolT,hxDia,hourTot,catE,dhO,rcLen:rc.length};
 }
 
 /* --- KPIs con animación --- */
@@ -694,6 +703,18 @@ function mkTramo(){
       datasets:{bar:{barPercentage:.85,categoryPercentage:.78,maxBarThickness:22}}}});
 }
 
+function mkRolV(){
+  const tot={id:'rolTot',afterDatasetsDraw(ch){const {ctx}=ch; const last=ch.data.datasets.length-1; ctx.save(); ctx.font='700 13px "Segoe UI",Arial'; ctx.fillStyle='#0E2A44'; ctx.textBaseline='middle';
+    ch.data.labels.forEach((l,i)=>{let t=0; ch.data.datasets.forEach(ds=>t+=ds.data[i]||0); if(!t) return; let x=0,y=0;
+      for(let d=last;d>=0;d--){const el=ch.getDatasetMeta(d).data[i]; if(el&&ch.data.datasets[d].data[i]){x=el.x;y=el.y;break;}}
+      ctx.fillText(NF.format(t),x+8,y);}); ctx.restore();}};
+  charts.rolv=new Chart(cRolV,{type:'bar',plugins:[tot],data:{labels:[],datasets:[1,2,3].map(t=>({label:TRAMOS[t],data:[],backgroundColor:TRAMO_COL[t],borderRadius:4,borderSkipped:false}))},
+    options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:40}},
+      plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>1,color:'#fff',font:{weight:'700',size:11.5},formatter:v=>NF.format(v)},tooltip:{...tipNum,mode:'index',intersect:false,
+        callbacks:{...tipNum.callbacks,footer:it=>'Total vencidos: '+NF.format(it.reduce((a,b)=>a+b.raw,0))}}},
+      scales:{x:{stacked:true,grid,border:{display:false},beginAtZero:true,ticks:{precision:0,callback:v=>NF.format(v)}},y:{stacked:true,grid:noGrid,ticks:{font:{weight:'700',size:12.5},color:'#0E2A44'}}},
+      datasets:{bar:{barPercentage:.8,categoryPercentage:.85,maxBarThickness:26}}}});
+}
 const CAT_COL={REQUERIMIENTOS:'#00549B',RECLAMOS:'#E8742A',ACME:'#0096DB',INTERMEDIOS:'#5BC2E7',FACILES:'#F5B041',OFICIOS:'#9DB2C7',OTROS:'#0C3F64'};
 const catLabel=c=>c[0]+c.slice(1).toLowerCase();
 const CenterText={id:'centerText',afterDraw(ch,a,o){ if(!o||!o.on) return; const tot=ch.data.datasets[0].data.reduce((x,y)=>x+y,0); if(!tot) return;
@@ -805,6 +826,11 @@ function refresh(){
   lCat.innerHTML=cats.map(x=>'<span><em style="background:'+(CAT_COL[x.c]||'#9DB2C7')+'"></em>'+catLabel(x.c)+' · '+NF.format(x.t)+' ('+fmt(ctot?x.t/ctot*100:0,1)+'%)</span>').join('');
   charts.tramo.data.datasets.forEach((ds,o)=>ds.data=m.tramo.slice(1).map(t=>t[o]));
   charts.tramo.update(); eTramo.classList.toggle('show',!m.pv);
+  const rv=Object.entries(m.vRolT).map(([k,v])=>({r:D.rol[k],v,t:v[1]+v[2]+v[3]})).sort((a,b)=>b.t-a.t||a.r.localeCompare(b.r));
+  wrapRolV.style.height=Math.max(200,rv.length*38+60)+'px';
+  charts.rolv.data.labels=rv.map(x=>x.r);
+  charts.rolv.data.datasets.forEach((ds,i)=>ds.data=rv.map(x=>x.v[i+1]));
+  charts.rolv.resize(); charts.rolv.update(); eRolV.classList.toggle('show',!m.pv);
   renderRules(m); renderInsights(m);
 }
 
@@ -827,7 +853,7 @@ function fitHero(){
 }
 let fitT, lastW=window.innerWidth; window.addEventListener('resize',()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(fitT); fitT=setTimeout(fitHero,150);});
 /* --- inicio --- */
-buildFilters(); mkDaily(); mkExec(); mkHour(); mkWeek(); mkCat(); mkTramo(); refresh();
+buildFilters(); mkDaily(); mkExec(); mkHour(); mkWeek(); mkCat(); mkTramo(); mkRolV(); refresh();
 fitHero(); setTimeout(fitHero,300);
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in'); io.unobserve(e.target);}}),{threshold:.08});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
