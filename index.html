@@ -346,7 +346,7 @@ footer .sign b{color:#fff}
 
     <div class="grid g2">
       <div class="card">
-        <h3><div>Evolución diaria de cierres<div class="hint">Por empresa y horario · total del día sobre cada barra</div></div></h3>
+        <h3><div>Promedio diario de cierres por día de la semana<div class="hint">Casos cerrados en promedio cada lunes, martes, etc. · por empresa y horario · en naranja, el día más productivo</div></div></h3>
         <div class="legend">
           <span><em style="background:#00549B"></em>Esval · normal</span><span><em style="background:#E8742A"></em>Esval · extra</span>
           <span><em style="background:#5BC2E7"></em>ADV · normal</span><span><em style="background:#F5B041"></em>ADV · extra</span>
@@ -634,23 +634,25 @@ const Totals={id:'totals',afterDatasetsDraw(ch,a,o){ if(!o||!o.on) return; const
   for(let i=0;i<n;i++){ let tot=0; ch.data.datasets.forEach(d=>tot+=d.data[i]||0); if(!tot) continue;
     const top=meta[meta.length-1].data[i]; if(!top) continue;
     if(o.horizontal){ let maxX=0; meta.forEach(m=>{const e=m.data[i]; if(e&&e.x>maxX) maxX=e.x;}); ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(NF.format(tot),maxX+6,top.y); }
-    else { let minY=1e9; meta.forEach(m=>{const e=m.data[i]; if(e&&e.y<minY) minY=e.y;}); ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(NF.format(tot),top.x,minY-4); }
+    else { let minY=1e9; meta.forEach(m=>{const e=m.data[i]; if(e&&e.y<minY) minY=e.y;}); ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(o.dec!=null?fmt(tot,o.dec):NF.format(tot),top.x,minY-4); }
   } ctx.restore(); }};
 Chart.register(Totals);
 
 const charts={};
 function mkDaily(){
-  const labels=F.map(f=>DCORTO[f.wd]+' '+f.dia);
-  charts.daily=new Chart(cDaily,{type:'bar',data:{labels,datasets:[
+  charts.daily=new Chart(cDaily,{type:'bar',data:{labels:[],datasets:[
     {label:'Esval · normal',data:[],backgroundColor:'#00549B',stack:'s',borderRadius:2},
     {label:'Esval · extra',data:[],backgroundColor:'#E8742A',stack:'s',borderRadius:2},
     {label:'ADV · normal',data:[],backgroundColor:'#5BC2E7',stack:'s',borderRadius:2},
     {label:'ADV · extra',data:[],backgroundColor:'#F5B041',stack:'s',borderRadius:4}]},
-    options:{maintainAspectRatio:false,layout:{padding:{top:22}},plugins:{totals:{on:true},tooltip:{mode:'index',intersect:false,...tipNum,
-      callbacks:{...tipNum.callbacks,title:it=>{const f=F[it[0].dataIndex]; return DIAS[f.wd]+' '+f.dia+' de '+MESES[f.mes].toLowerCase();},
-      footer:it=>'Total del día: '+NF.format(it.reduce((a,b)=>a+b.raw,0))}}},
-      scales:{x:{stacked:true,grid:noGrid,ticks:{font:{weight:'600'}}},y:{stacked:true,grid,border:{display:false},ticks:{callback:v=>NF.format(v)}}},
-      datasets:{bar:{maxBarThickness:46,categoryPercentage:.7}}}});
+    options:{maintainAspectRatio:false,layout:{padding:{top:24}},plugins:{totals:{on:true,dec:1},tooltip:{mode:'index',intersect:false,
+      callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.raw,1)+' casos',
+        title:it=>{const i=it[0].dataIndex; return DIAS[charts.daily.$wd[i]]+' · promedio de '+charts.daily.$nd[i]+(charts.daily.$nd[i]===1?' día':' días');},
+        footer:it=>'Promedio total: '+fmt(it.reduce((a,b)=>a+b.raw,0),1)+' casos por día'}}},
+      scales:{x:{stacked:true,grid:noGrid,ticks:{font:c=>({weight:charts.daily&&c.index===charts.daily.$best?'800':'600',size:13}),color:c=>charts.daily&&c.index===charts.daily.$best?'#E8742A':'#0E2A44'}},
+        y:{stacked:true,grid,border:{display:false},beginAtZero:true,grace:'8%',ticks:{callback:v=>NF.format(v)}}},
+      datasets:{bar:{maxBarThickness:70,categoryPercentage:.7}}}});
+  charts.daily.$wd=[]; charts.daily.$nd=[]; charts.daily.$best=-1;
 }
 function mkExec(){
   charts.exec=new Chart(cExec,{type:'bar',data:{labels:[],datasets:[
@@ -786,13 +788,17 @@ function refresh(){
   h_txt.textContent=NF.format(m.pp)+' / '+NF.format(m.pt);
   h_ok.style.width=(ok*100)+'%'; h_bad.style.width=(m.pt?(1-ok)*100:0)+'%';
 
-  // diario: solo días visibles con datos o dentro del filtro de fecha
-  const keep=F.map((f,i)=>m.daily[i].some(v=>v>0)||( !state.sem.size&&!state.dia.size&&!state.mes.size ));
-  const idx=F.map((f,i)=>i).filter(i=>keep[i]&&m.daily[i].some(v=>v>0));
-  charts.daily.data.labels=idx.map(i=>DCORTO[F[i].wd]+' '+F[i].dia);
-  charts.daily.$idx=idx;
-  charts.daily.data.datasets.forEach((ds,j)=>ds.data=idx.map(i=>m.daily[i][j]));
-  charts.daily.options.plugins.tooltip.callbacks.title=it=>{const f=F[idx[it[0].dataIndex]]; return DIAS[f.wd]+' '+f.dia+' de '+MESES[f.mes].toLowerCase();};
+  // promedio por día de la semana: casos del día de semana ÷ cantidad de esos días en el período filtrado (lunes a sábado)
+  const dOk=i=>(!state.mes.size||state.mes.has(F[i].mes))&&(!state.sem.size||state.sem.has(F[i].sem))&&(!state.dia.size||state.dia.has(F[i].wd));
+  const wsum=[0,1,2,3,4,5].map(()=>[0,0,0,0]), wnd=[0,0,0,0,0,0];
+  F.forEach((f,i)=>{ if(f.wd>5||!dOk(i)) return; wnd[f.wd]++; m.daily[i].forEach((v,j)=>wsum[f.wd][j]+=v); });
+  const wds=[0,1,2,3,4,5].filter(w=>wnd[w]>0);
+  const avg=wds.map(w=>wsum[w].map(v=>v/wnd[w]));
+  const tots=avg.map(a=>a.reduce((x,y)=>x+y,0));
+  charts.daily.$wd=wds; charts.daily.$nd=wds.map(w=>wnd[w]);
+  charts.daily.$best=tots.length&&Math.max(...tots)>0?tots.indexOf(Math.max(...tots)):-1;
+  charts.daily.data.labels=wds.map(w=>(window.innerWidth<640?DCORTO:DIAS)[w]);
+  charts.daily.data.datasets.forEach((ds,j)=>ds.data=avg.map(a=>a[j]));
   charts.daily.update(); eDaily.classList.toggle('show',!m.n);
 
   wrapExec.style.height=Math.max(300,m.exec.length*23+40)+'px'; wrapDaily.style.height=Math.max(360,m.exec.length*23+40)+'px'; charts.daily.resize();
