@@ -40,6 +40,7 @@ seen=set(); cl=[]
 for r in RC:
     k=r[IC['NRO_ATENCION']]
     if k in seen: continue
+    if r[IC['FECHA_CIERRE']] in (None,'null',''): continue  # sin fecha de cierre: no está cerrado
     seen.add(k); t=p(r[IC['FECHA_CIERRE']])
     if t.date()<foto: cl.append((r,t))
 cerrados=seen
