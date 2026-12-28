@@ -8,7 +8,8 @@ Uso:
   python3 herramientas/actualizar_dashboard.py CIERRES.xlsx PENDIENTES.xlsx index.html index_nuevo.html AAAA-MM-DD
   (AAAA-MM-DD = fecha de la foto de pendientes; los cierres se toman hasta el día anterior)
 
-Solo reemplaza la línea "const DATA = ..." y las dos fechas de corte del index.html.
+Reemplaza la línea "const DATA = ...", agrega la foto del día a "const HIST = ..." (evolución de
+pendientes) y actualiza las dos fechas de corte del index.html.
 No guarda números de caso ni de suministro: solo códigos agregados.
 """
 import sys, openpyxl, json, re, datetime as dt
@@ -74,6 +75,17 @@ dict_new['rol']=[dict_new['rol'][i] for i in order]
 for r in C: r[3]=remap[r[3]]
 for r in P: r[3]=remap[r[3]]
 L[li]='const DATA = '+json.dumps({'dict':dict_new,'C':C,'P':P},ensure_ascii=False,separators=(',',':'))+';'
+# historial diario de pendientes (gráfico de evolución): agrega la foto de hoy, o la reemplaza si ya existe
+hi=[i for i,l in enumerate(L) if l.startswith('const HIST = ')]; assert len(hi)==1; hi=hi[0]
+H=json.loads(L[hi][len('const HIST = '):].rstrip().rstrip(';')); fi=foto.isoformat()
+assert not H['fecha'] or fi>=H['fecha'][-1], 'la foto es anterior a la última del historial'
+if fi in H['fecha']: H['R']=[r for r in H['R'] if r[0]!=H['fecha'].index(fi)]
+else: H['fecha'].append(fi)
+hist={}
+for r in P:
+    k=(ix(H['emp'],dict_new['emp'][r[0]]),ix(H['tipo'],dict_new['tipo'][r[1]]),ix(H['cat'],dict_new['cat'][r[2]]),ix(H['rol'],dict_new['rol'][r[3]]),r[4]); hist[k]=hist.get(k,0)+1
+H['R']+=[[H['fecha'].index(fi),*k,n] for k,n in sorted(hist.items())]
+L[hi]='const HIST = '+json.dumps(H,ensure_ascii=False,separators=(',',':'))+';'
 out='\n'.join(L)
 ult=max(t.date() for _,t in cl)
 def lbl(d): return f'{d.day} {MC[d.month]} {d.year}'
