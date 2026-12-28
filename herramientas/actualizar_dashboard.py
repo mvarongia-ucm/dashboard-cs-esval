@@ -85,6 +85,21 @@ hist={}
 for r in P:
     k=(ix(H['emp'],dict_new['emp'][r[0]]),ix(H['tipo'],dict_new['tipo'][r[1]]),ix(H['cat'],dict_new['cat'][r[2]]),ix(H['rol'],dict_new['rol'][r[3]]),r[4]); hist[k]=hist.get(k,0)+1
 H['R']+=[[H['fecha'].index(fi),*k,n] for k,n in sorted(hist.items())]
+# ingresos por día (según FECHA_INICIO): casos únicos entre cerrados y pendientes, hasta el día anterior a la foto.
+# Es completo desde el primer día de cierres del export; los días anteriores que ya estaban guardados se conservan.
+ini=dt.date.fromisoformat(mind); fin=foto-dt.timedelta(1); vistos=set(); ing={}
+for I,filas in ((IC,RC),(IP,RP)):
+    for r in filas:
+        n=r[I['NRO_ATENCION']]
+        if n in vistos: continue
+        vistos.add(n); d=p(r[I['FECHA_INICIO']]).date()
+        if not ini<=d<=fin: continue
+        k=(d.isoformat(),ix(H['emp'],r[I['EMPRESA']]),ix(H['tipo'],r[I['TIPO_ATENCION']]),ix(H['cat'],r[I['CATEGORÍA']]),ix(H['rol'],r[I['ROL_RESPONSABLE']]),org(r[I['CANAL_CONTACTO']])); ing[k]=ing.get(k,0)+1
+G=H.setdefault('ing',{'fecha':[],'R':[]})
+for r in G['R']:
+    if G['fecha'][r[0]]<mind: ing[(G['fecha'][r[0]],*r[1:6])]=r[6]
+d0=min([dt.date.fromisoformat(f) for f in G['fecha'][:1]]+[ini]); dias=[(d0+dt.timedelta(i)).isoformat() for i in range((fin-d0).days+1)]
+H['ing']={'fecha':dias,'R':[[dias.index(k[0]),*k[1:],n] for k,n in sorted(ing.items())]}
 L[hi]='const HIST = '+json.dumps(H,ensure_ascii=False,separators=(',',':'))+';'
 out='\n'.join(L)
 ult=max(t.date() for _,t in cl)
@@ -93,4 +108,4 @@ out,n1=re.subn(r'(Fecha de actualización: <b>)[^<]*(</b>)',lambda m:m.group(1)+
 out,n2=re.subn(r'(Foto al )\d+ \w+ \d{4}',lambda m:m.group(1)+lbl(foto),out)
 assert n1==1 and n2==1, (n1,n2)
 open(dst,'w',encoding='utf-8').write(out)
-print(json.dumps({'cierres':len(C),'cierres_previos_conservados':kept,'ultimo_dia_cierres':ult.isoformat(),'pendientes':len(P),'pend_excluidos_por_cerrados':sum(1 for r in RP if r[IP['NRO_ATENCION']] in cerrados),'vencidos':sum(r[7] for r in P),'roles':dict_new['rol']},ensure_ascii=False))
+print(json.dumps({'ingresos_ultimos_dias':{f:sum(r[6] for r in H['ing']['R'] if r[0]==i) for i,f in enumerate(dias) if i>=len(dias)-7},'cierres':len(C),'cierres_previos_conservados':kept,'ultimo_dia_cierres':ult.isoformat(),'pendientes':len(P),'pend_excluidos_por_cerrados':sum(1 for r in RP if r[IP['NRO_ATENCION']] in cerrados),'vencidos':sum(r[7] for r in P),'roles':dict_new['rol']},ensure_ascii=False))
